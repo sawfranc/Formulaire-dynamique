@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulaire avec sous-formulaire dynamique</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        .subform {
+            margin-top: 30px;
+            padding: 20px;
+            border: 2px solid #2196F3;
+            border-radius: 8px;
+            background-color: #f0f8ff;
+            display: none;
+        }
+        
+        .subform.visible {
+            display: block;
+        }
+        
+        .subform-title {
+            margin-top: 0;
+            color: #2196F3;
+        }
+        
+        .subform-field {
+            margin-bottom: 15px;
+        }
+        
+        .subform-field label {
+            font-weight: normal;
+            color: #555;
+        }
+        
+        .counter {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        
+        .add-btn {
+            background-color: #2196F3;
+            margin-top: 10px;
+        }
+        
+        .remove-btn {
+            background-color: #f44336;
+            margin-left: 10px;
+        }
+        
+        .field-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .field-row input {
+            flex: 1;
+        }
+        
+        .error {
+            color: #f44336;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        .success {
+            color: #4CAF50;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h2>Formulaire principal</h2>
+        
+        <div class="form-group">
+            <label for="nom">Nom :</label>
+            <input type="text" id="nom" placeholder="Entrez votre nom">
+        </div>
+        
+        <div class="form-group">
+            <label for="email">Email :</label>
+            <input type="text" id="email" placeholder="Entrez votre email">
+        </div>
+        
+        <button id="showSubformBtn">Afficher le sous-formulaire</button>
+        
+        <div id="subform" class="subform">
+            <h3 class="subform-title">Sous-formulaire (maximum 3 champs)</h3>
+            <div class="counter">
+                Champs ajoutés : <span id="fieldCount">0</span> / 3
+            </div>
+            <div id="dynamicFields"></div>
+            <button id="addFieldBtn" class="add-btn">+ Ajouter un champ</button>
+            <div id="message"></div>
+        </div>
+    </div>
+
+    <script>
+        // Éléments DOM
+        const showSubformBtn = document.getElementById('showSubformBtn');
+        const subform = document.getElementById('subform');
+        const dynamicFields = document.getElementById('dynamicFields');
+        const addFieldBtn = document.getElementById('addFieldBtn');
+        const fieldCountSpan = document.getElementById('fieldCount');
+        const messageDiv = document.getElementById('message');
+        
+        let fieldCounter = 0;
+        const MAX_FIELDS = 3;
+        
+        // Afficher/masquer le sous-formulaire
+        showSubformBtn.addEventListener('click', () => {
+            subform.classList.toggle('visible');
+            if (subform.classList.contains('visible')) {
+                messageDiv.innerHTML = '';
+            }
+        });
+        
+        // Ajouter un nouveau champ
+        addFieldBtn.addEventListener('click', () => {
+            if (fieldCounter >= MAX_FIELDS) {
+                messageDiv.innerHTML = '<div class="error">⚠️ Vous avez atteint le nombre maximum de 3 champs !</div>';
+                return;
+            }
+            
+            messageDiv.innerHTML = '';
+            fieldCounter++;
+            updateFieldCount();
+            
+            // Créer un nouveau champ
+            const fieldRow = document.createElement('div');
+            fieldRow.className = 'field-row';
+            fieldRow.id = `field-${fieldCounter}`;
+            
+            const label = document.createElement('label');
+            label.htmlFor = `champ-${fieldCounter}`;
+            label.textContent = `Champ ${fieldCounter} :`;
+            
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.id = `champ-${fieldCounter}`;
+            input.placeholder = `Texte du champ ${fieldCounter}`;
+            
+            const removeBtn = document.createElement('button');
+            removeBtn.textContent = 'Supprimer';
+            removeBtn.className = 'remove-btn';
+            removeBtn.onclick = () => removeField(fieldRow.id);
+            
+            fieldRow.appendChild(label);
+            fieldRow.appendChild(input);
+            fieldRow.appendChild(removeBtn);
+            
+            dynamicFields.appendChild(fieldRow);
+            
+            if (fieldCounter === MAX_FIELDS) {
+                messageDiv.innerHTML = '<div class="success">✓ Nombre maximum de champs atteint (3/3)</div>';
+            }
+        });
+        
+        // Supprimer un champ
+        function removeField(fieldId) {
+            const fieldRow = document.getElementById(fieldId);
+            if (fieldRow) {
+                fieldRow.remove();
+                fieldCounter--;
+                updateFieldCount();
+                messageDiv.innerHTML = '';
+                
+                // Renuméroter les champs restants
+                renumberFields();
+            }
+        }
+        
+        // Mettre à jour l'affichage du compteur
+        function updateFieldCount() {
+            fieldCountSpan.textContent = fieldCounter;
+        }
+        
+        // Renuméroter les champs après suppression
+        function renumberFields() {
+            const fields = dynamicFields.querySelectorAll('.field-row');
+            fields.forEach((field, index) => {
+                const newNumber = index + 1;
+                field.id = `field-${newNumber}`;
+                
+                const label = field.querySelector('label');
+                label.htmlFor = `champ-${newNumber}`;
+                label.textContent = `Champ ${newNumber} :`;
+                
+                const input = field.querySelector('input');
+                input.id = `champ-${newNumber}`;
+                input.placeholder = `Texte du champ ${newNumber}`;
+                
+                const removeBtn = field.querySelector('.remove-btn');
+                removeBtn.onclick = () => removeField(field.id);
+            });
+        }
+        
+        // Réinitialiser le compteur si nécessaire (optionnel)
+        function resetSubform() {
+            dynamicFields.innerHTML = '';
+            fieldCounter = 0;
+            updateFieldCount();
+            messageDiv.innerHTML = '';
+        }
+        
+        // Option : fermer le sous-formulaire et réinitialiser quand on le cache
+        const originalToggle = subform.classList.toggle;
+        subform.classList.toggle = function(className) {
+            if (className === 'visible' && !subform.classList.contains('visible')) {
+                // Le sous-formulaire va être affiché
+            } else if (className === 'visible' && subform.classList.contains('visible')) {
+                // Le sous-formulaire va être caché - on réinitialise
+                resetSubform();
+            }
+            return originalToggle.apply(this, arguments);
+        };
+    </script>
+</body>
+</html>
